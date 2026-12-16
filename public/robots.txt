@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://pranavmitkar96-netizen.github.io/ben10-ultimate-omniverse/sitemap.xml
