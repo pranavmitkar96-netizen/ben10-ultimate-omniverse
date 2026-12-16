@@ -1,0 +1,36 @@
+{
+  "name": "ben10-ultimate-omniverse",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Ben 10: Ultimate Omniverse — a 3D open-world action-adventure built with Three.js, React and Vite.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b --noEmit false --pretty",
+    "preview": "vite preview --host 0.0.0.0",
+    "cap:sync": "cap sync android",
+    "cap:open": "cap open android",
+    "cap:add": "cap add android",
+    "apk:debug": "cap sync android && cd android && ./gradlew assembleDebug",
+    "apk:release": "cap sync android && cd android && ./gradlew assembleRelease",
+    "verify": "node scripts/verify-data.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.169.0",
+    "zustand": "^4.5.5"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.4",
+    "@types/react": "^18.3.11",
+    "@types/react-dom": "^18.3.0",
+    "@types/three": "^0.169.0",
+    "@vitejs/plugin-react": "^4.3.2",
+    "typescript": "^5.6.2",
+    "vite": "^5.4.8"
+  }
+}

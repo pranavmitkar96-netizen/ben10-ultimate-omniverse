@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ben 10: Ultimate Omniverse</string>
+    <string name="title_activity_main">Ben 10: Ultimate Omniverse</string>
+    <string name="package_name">com.omniverse.ben10</string>
+    <string name="custom_url_scheme">com.omniverse.ben10</string>
+</resources>
