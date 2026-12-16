@@ -120,7 +120,7 @@ try {
   const transformBtn = page.locator('.wheel-side .big-btn');
   await page.waitForFunction(
     () => {
-      const b = document.querySelector('.wheel-side .big-btn') as HTMLButtonElement | null;
+      const b = document.querySelector('.wheel-side .big-btn');
       return !!b && !b.disabled;
     },
     undefined,
