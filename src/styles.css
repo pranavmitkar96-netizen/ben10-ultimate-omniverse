@@ -3811,6 +3811,7 @@ select {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 .about-glow {
   position: absolute;
@@ -4042,10 +4043,26 @@ select {
   .landing-gallery .gallery-card,
   .landing-requirements .req-card,
   .landing-contact .contact-form,
-  .faq-item,
-  .about-card {
+  .faq-item {
     transition: none !important;
   }
+  .landing-about .about-glow,
+  .landing-gallery .gallery-card:hover {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* Keep grid/flex items from overflowing narrow viewports */
+.landing-gallery .gallery-card,
+.landing-requirements .req-card,
+.landing-contact .contact-form,
+.landing-contact .contact-alt,
+.landing-faq .faq-item,
+.landing-about .about-copy,
+.landing-about .about-art {
+  min-width: 0;
+}
   .landing-about .about-glow,
   .landing-gallery .gallery-card:hover {
     animation: none !important;
