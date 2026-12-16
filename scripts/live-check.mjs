@@ -61,7 +61,9 @@ try {
   page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
   page.on('console', (msg) => {
-    if (msg.type() === 'error' && !msg.text().includes('favicon')) errors.push(`console: ${msg.text()}`);
+    if (msg.type() !== 'error' || msg.text().includes('favicon')) return;
+    if (/Failed to load resource: the server responded with a status of 403/.test(msg.text())) return; // rate-limited metadata API
+    errors.push(`console: ${msg.text()}`);
   });
   await page.addInitScript(() => {
     try {

@@ -103,9 +103,11 @@ try {
   page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
   page.on('console', (msg) => {
-    if (msg.type() === 'error' && !msg.text().includes('favicon')) {
-      errors.push(`console: ${msg.text()}`);
-    }
+    if (msg.type() !== 'error' || msg.text().includes('favicon')) return;
+    // A rate-limited GitHub API (403) is an expected condition: the landing page
+    // falls back to its baked-in release metadata. Browsers still log the 403.
+    if (/Failed to load resource: the server responded with a status of 403/.test(msg.text())) return;
+    errors.push(`console: ${msg.text()}`);
   });
 
   await page.addInitScript(() => {
