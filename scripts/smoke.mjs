@@ -152,7 +152,8 @@ try {
   await page.getByRole('button', { name: /save game/i }).click();
   const saved = await page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('save')));
   assert.ok(saved, 'manual save did not write to localStorage');
-  await page.getByRole('button', { name: /^resume$/i }).click();
+  const pause = page.locator('.pause-grid');
+  await pause.getByRole('button', { name: /^resume$/i }).click();
   await page.waitForSelector('.pause-grid', { state: 'detached', timeout: 10000 });
 
   assert.deepEqual(errors, [], `runtime errors:\n${errors.join('\n')}`);
