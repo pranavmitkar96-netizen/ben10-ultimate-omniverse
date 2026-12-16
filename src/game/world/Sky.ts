@@ -292,7 +292,7 @@ export class Sky {
     const horizon = mixHex(mixHex('#101a2e', '#cfe8ff', day), '#ff9d5c', dusk * 0.7);
     (this.uniforms.uTop.value as THREE.Color).set(top);
     (this.uniforms.uHorizon.value as THREE.Color).set(horizon);
-    (this.uniforms.uNight.value as THREE.Color).setScalar(1 - day);
+    this.uniforms.uNight.value = 1 - day;
 
     const sunPos = new THREE.Vector3(
       Math.cos(angle) * 800,
