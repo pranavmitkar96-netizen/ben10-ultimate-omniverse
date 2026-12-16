@@ -25,3 +25,4 @@ android/app/src/main/assets/capacitor.config.json
 
 # Browser smoke-test screenshots
 smoke-artifacts/
+live-artifacts/
