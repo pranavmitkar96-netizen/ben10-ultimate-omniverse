@@ -8,6 +8,8 @@ A complete, playable 3D open-world Ben 10 action game. Built with **Three.js + R
 
 > The APK is a debug-signed build produced by the included GitHub Actions workflow. It installs on any Android 7+ phone/tablet and updates over itself without losing saves.
 
+Every push to `main` builds the web bundle, runs a headless Chromium smoke test (boot → new game → move → Omnitrix → transform → map → pause → save), deploys the exact same bundle to GitHub Pages and assembles the APK. Release `v1.0.0` is built from that pipeline.
+
 ---
 
 ## What's in the game
@@ -55,7 +57,10 @@ pnpm dev          # http://localhost:5173
 pnpm build        # production build in dist/
 pnpm preview      # serve the production build
 pnpm verify       # data integrity check (41 aliens, 24 missions, etc.)
+pnpm smoke        # end-to-end browser test (run `pnpm exec playwright install chromium` once)
 ```
+
+`smoke` screenshots are written to `smoke-artifacts/` (git-ignored).
 
 Requires Node 20+ and a WebGL2 browser.
 

@@ -22,3 +22,6 @@ android/capacitor-cordova-android-plugins/build/
 # Capacitor generated web payload (recreated by `npx cap sync android`)
 android/app/src/main/assets/public/
 android/app/src/main/assets/capacitor.config.json
+
+# Browser smoke-test screenshots
+smoke-artifacts/
