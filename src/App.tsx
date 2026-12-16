@@ -39,17 +39,26 @@ export default function App() {
   const overlay = useGameStore((s) => s.overlay);
   const [touch] = useState(isTouchDevice);
   const [bootError, setBootError] = useState<string | null>(null);
-  // The website opens on the landing page (Play Online / Download APK). The
-  // installed Android app skips it and boots straight into the game menu.
+  // The website opens on the landing page (Play Online / Download APK) and only
+  // boots the 3D engine once the visitor presses Play Online, so the page is
+  // instant on phones. The installed Android app skips the landing and boots
+  // straight into the game menu.
   const [showLanding, setShowLanding] = useState(() => !isNativeApp());
+  const [engineRequested, setEngineRequested] = useState(() => !isNativeApp());
+
+  const enterGame = () => {
+    setEngineRequested(true);
+    setShowLanding(false);
+  };
 
   useEffect(() => {
+    if (!engineRequested) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     let instance: Game | null = null;
     try {
       const settings = bootSettings();
-      useGameStore.setState({ settings });
+      useGameStore.setState({ settings, loading: true });
       instance = new Game(canvas, settings);
       setGame(instance);
       void instance.init().catch((err: unknown) => {
@@ -66,7 +75,7 @@ export default function App() {
       instance?.dispose();
       setGame(null);
     };
-  }, []);
+  }, [engineRequested]);
 
   if (bootError) {
     return (
@@ -100,7 +109,7 @@ export default function App() {
       <DialogueOverlay />
       <Toasts />
 
-      {showLanding && <LandingPage onPlay={() => setShowLanding(false)} />}
+      {showLanding && <LandingPage onPlay={enterGame} />}
 
       <div id="damage-vignette" />
       <div id="transform-flash" />
