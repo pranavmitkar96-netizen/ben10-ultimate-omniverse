@@ -162,7 +162,8 @@ try {
   const apkPath = await download.path();
   const apkSize = apkPath ? statSync(apkPath).size : 0;
   assert.ok(apkSize > 1_000_000, `downloaded APK is only ${apkSize} bytes`);
-  await page.screenshot({ path: join(shots, '05-download-started.png') });
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: join(shots, '05-download-started.png'), animations: 'disabled' });
 
   // Play Online enters the real game.
   await page.locator('[data-testid="play-online"]').click();

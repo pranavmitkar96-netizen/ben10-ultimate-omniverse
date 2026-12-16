@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import {
   ANDROID_MIN,
   formatBytes,
@@ -70,6 +70,12 @@ export function LandingPage({ onPlay }: { onPlay: () => void }) {
   const [release, setRelease] = useState<ReleaseInfo>(FALLBACK_RELEASE);
   const [live, setLive] = useState(false);
   const [status, setStatus] = useState<DownloadState>('idle');
+  const statusRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (status === 'idle') return;
+    statusRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [status]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -287,13 +293,11 @@ export function LandingPage({ onPlay }: { onPlay: () => void }) {
                 </span>
                 <span className="cta-text">
                   <b>{status === 'preparing' ? 'Preparing download…' : 'Download APK'}</b>
-                  <small>
-                    v{release.version} · {size} · direct from GitHub Releases
-                  </small>
+                  <small>Direct from GitHub Releases · {size}</small>
                 </span>
               </a>
 
-              <div className="dl-status" role="status" aria-live="polite">
+              <div className="dl-status" role="status" aria-live="polite" ref={statusRef}>
                 {status === 'idle' && (
                   <p className="dl-hint">
                     <Icon name="info" size={13} /> Works on Android phones and tablets. The download
