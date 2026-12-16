@@ -60,6 +60,46 @@ try {
       '--ignore-gpu-blocklist',
     ],
   });
+  // ── Mobile-width landing page (fresh browser, before the desktop flow) ──
+  // Checks the two primary buttons fit on a 390 px phone, the layout does not
+  // overflow and the hero Download APK button really downloads the APK.
+  const mobileContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
+  });
+  const mobile = await mobileContext.newPage();
+  await mobile.goto('http://127.0.0.1:4173/', { waitUntil: 'load' });
+  await mobile.waitForSelector('.landing', { timeout: 30000 });
+  const overflow = await mobile.evaluate(() => {
+    const l = document.querySelector('.landing');
+    return l ? l.scrollWidth - l.clientWidth : -1;
+  });
+  assert.ok(overflow >= 0 && overflow <= 1, `mobile landing overflows horizontally by ${overflow}px`);
+  for (const id of ['play-online', 'download-apk']) {
+    const box = await mobile.locator(`[data-testid="${id}"]`).boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= 391, `${id} is clipped on a 390px phone screen`);
+  }
+  await mobile.screenshot({ path: join(shots, '01-mobile-landing.png'), animations: 'disabled' });
+  await mobile.locator('#download').scrollIntoViewIfNeeded();
+  await mobile.waitForTimeout(250);
+  await mobile.screenshot({ path: join(shots, '02-mobile-download.png'), animations: 'disabled' });
+  await mobile.evaluate(() => {
+    const l = document.querySelector('.landing');
+    if (l) l.scrollTop = 0;
+  });
+  await mobile.waitForTimeout(150);
+  const [mobileDownload] = await Promise.all([
+    mobile.waitForEvent('download', { timeout: 180000 }),
+    mobile.locator('[data-testid="download-apk"]').click(),
+  ]);
+  assert.equal(await mobileDownload.failure(), null, 'mobile APK download failed');
+  assert.match(mobileDownload.suggestedFilename(), /\.apk$/i);
+  await mobileContext.close();
+
+  // ── Desktop landing page ──
   page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
   page.on('console', (msg) => {
@@ -78,7 +118,7 @@ try {
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'load' });
   await page.waitForSelector('.landing', { timeout: 30000 });
   assert.equal(await page.locator('.error-screen').count(), 0, 'engine showed a WebGL error screen');
-  await page.screenshot({ path: join(shots, '01-landing.png') });
+  await page.screenshot({ path: join(shots, '03-desktop-landing.png'), animations: 'disabled' });
 
   // The homepage must offer both choices immediately.
   for (const id of ['play-online', 'download-apk', 'download-apk-section']) {
@@ -109,7 +149,7 @@ try {
 
   await page.locator('#download').scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
-  await page.screenshot({ path: join(shots, '01b-download-section.png') });
+  await page.screenshot({ path: join(shots, '04-download-section.png'), animations: 'disabled' });
 
   // Clicking Download APK must trigger a real browser download of the real file.
   const [download] = await Promise.all([
@@ -122,51 +162,13 @@ try {
   const apkPath = await download.path();
   const apkSize = apkPath ? statSync(apkPath).size : 0;
   assert.ok(apkSize > 1_000_000, `downloaded APK is only ${apkSize} bytes`);
-  await page.screenshot({ path: join(shots, '02-download-started.png') });
-
-  // Mobile-width landing page: the two primary buttons fit and the layout does not overflow.
-  const mobileContext = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    deviceScaleFactor: 2,
-    isMobile: true,
-    hasTouch: true,
-    userAgent:
-      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
-  });
-  const mobile = await mobileContext.newPage();
-  await mobile.goto('http://127.0.0.1:4173/', { waitUntil: 'load' });
-  await mobile.waitForSelector('.landing', { timeout: 30000 });
-  const overflow = await mobile.evaluate(() => {
-    const l = document.querySelector('.landing');
-    return l ? l.scrollWidth - l.clientWidth : -1;
-  });
-  assert.ok(overflow >= 0 && overflow <= 1, `mobile landing overflows horizontally by ${overflow}px`);
-  for (const id of ['play-online', 'download-apk']) {
-    const box = await mobile.locator(`[data-testid="${id}"]`).boundingBox();
-    assert.ok(box && box.x >= 0 && box.x + box.width <= 391, `${id} is clipped on a 390px phone screen`);
-  }
-  await mobile.screenshot({ path: join(shots, '03-mobile-landing.png') });
-  await mobile.locator('#download').scrollIntoViewIfNeeded();
-  await mobile.waitForTimeout(300);
-  await mobile.screenshot({ path: join(shots, '03b-mobile-download.png') });
-  await mobile.evaluate(() => {
-    const l = document.querySelector('.landing');
-    if (l) l.scrollTop = 0;
-  });
-  await mobile.waitForTimeout(150);
-  const [mobileDownload] = await Promise.all([
-    mobile.waitForEvent('download', { timeout: 180000 }),
-    mobile.locator('[data-testid="download-apk"]').click(),
-  ]);
-  assert.equal(await mobileDownload.failure(), null, 'mobile APK download failed');
-  assert.match(mobileDownload.suggestedFilename(), /\.apk$/i);
-  await mobileContext.close();
+  await page.screenshot({ path: join(shots, '05-download-started.png') });
 
   // Play Online enters the real game.
   await page.locator('[data-testid="play-online"]').click();
   await page.waitForSelector('.landing', { state: 'detached', timeout: 10000 });
   await page.waitForSelector('.menu', { timeout: 180000 });
-  await page.screenshot({ path: join(shots, '04-menu.png') });
+  await page.screenshot({ path: join(shots, '06-menu.png') });
 
   const canvas = await page.locator('#game-canvas').boundingBox();
   assert.ok(canvas && canvas.width > 300 && canvas.height > 200, 'game canvas has no size');
@@ -183,7 +185,7 @@ try {
   }
   await page.waitForSelector('.hud-tl', { timeout: 10000 });
   await page.waitForTimeout(800);
-  await page.screenshot({ path: join(shots, '05-gameplay.png') });
+  await page.screenshot({ path: join(shots, '07-gameplay.png') });
 
   const startAlien = (await page.locator('.hero-name').first().textContent())?.trim();
   assert.ok(startAlien, 'HUD does not show an alien name');
@@ -205,7 +207,7 @@ try {
   await page.waitForSelector('.wheel-wrap', { timeout: 10000 });
   const nodes = await page.locator('.wheel-node').count();
   assert.equal(nodes, 41, `Omnitrix wheel rendered ${nodes} aliens instead of 41`);
-  await page.screenshot({ path: join(shots, '06-omnitrix.png') });
+  await page.screenshot({ path: join(shots, '08-omnitrix.png') });
   await page.locator('.wheel-node[title="Four Arms"]').click({ force: true });
   const transformBtn = page.locator('.wheel-side .big-btn');
   await page.waitForFunction(
@@ -231,14 +233,14 @@ try {
   // World map opens and closes with the keyboard.
   await page.keyboard.press('m');
   await page.waitForSelector('.map-canvas-wrap', { timeout: 10000 });
-  await page.screenshot({ path: join(shots, '07-world-map.png') });
+  await page.screenshot({ path: join(shots, '09-world-map.png') });
   await page.keyboard.press('Escape');
   await page.waitForSelector('.map-canvas-wrap', { state: 'detached', timeout: 10000 });
 
   // Pause, save, resume.
   await page.keyboard.press('Escape');
   await page.waitForSelector('.pause-grid', { timeout: 10000 });
-  await page.screenshot({ path: join(shots, '08-pause.png') });
+  await page.screenshot({ path: join(shots, '10-pause.png') });
   await page.getByRole('button', { name: /save game/i }).click();
   const saved = await page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('save')));
   assert.ok(saved, 'manual save did not write to localStorage');

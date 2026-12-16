@@ -200,9 +200,6 @@ export function LandingPage({ onPlay }: { onPlay: () => void }) {
               <span>
                 <b>8</b> regions
               </span>
-              <span>
-                <b>100%</b> offline
-              </span>
             </div>
           </div>
 
