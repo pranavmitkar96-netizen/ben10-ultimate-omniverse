@@ -6,12 +6,18 @@ import { useGameStore } from './game/core/Store';
 import { isTouchDevice } from './game/bridge';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { MainMenu } from './ui/MainMenu';
+import { LandingPage } from './ui/LandingPage';
 import { HUD } from './ui/HUD';
 import { TouchControls } from './ui/TouchControls';
 import { PauseMenu } from './ui/PauseMenu';
 import { DialogueOverlay, Overlays, Toasts } from './ui/Overlays';
 
 const QUALITIES: Quality[] = ['low', 'medium', 'high', 'ultra'];
+
+function isNativeApp(): boolean {
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return Boolean(cap?.isNativePlatform?.());
+}
 
 function bootSettings(): Settings {
   const base = useGameStore.getState().settings;
@@ -33,6 +39,9 @@ export default function App() {
   const overlay = useGameStore((s) => s.overlay);
   const [touch] = useState(isTouchDevice);
   const [bootError, setBootError] = useState<string | null>(null);
+  // The website opens on the landing page (Play Online / Download APK). The
+  // installed Android app skips it and boots straight into the game menu.
+  const [showLanding, setShowLanding] = useState(() => !isNativeApp());
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -83,13 +92,15 @@ export default function App() {
       <div className="screen-tint" />
 
       {loading && <LoadingScreen />}
-      {!loading && screen === 'menu' && <MainMenu />}
+      {!loading && screen === 'menu' && <MainMenu onOpenSite={() => setShowLanding(true)} />}
       {screen === 'game' && <HUD />}
       {screen === 'game' && touch && <TouchControls />}
       {screen === 'game' && overlay === 'pause' && <PauseMenu />}
       <Overlays />
       <DialogueOverlay />
       <Toasts />
+
+      {showLanding && <LandingPage onPlay={() => setShowLanding(false)} />}
 
       <div id="damage-vignette" />
       <div id="transform-flash" />

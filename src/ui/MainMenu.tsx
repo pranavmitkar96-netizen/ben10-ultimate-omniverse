@@ -5,7 +5,7 @@ import { loadSave } from '../game/core/Save';
 import { continueGame, openOverlay, startNewGame } from '../game/bridge';
 import { Icon } from './icons';
 
-export function MainMenu() {
+export function MainMenu({ onOpenSite }: { onOpenSite?: () => void }) {
   const saveExists = useGameStore((s) => s.saveExists);
   const save = useMemo(() => (saveExists ? loadSave() : null), [saveExists]);
 
@@ -66,6 +66,11 @@ export function MainMenu() {
             <button className="big-btn ghost small" onClick={() => openOverlay('controls')}>
               <Icon name="info" size={14} /> Controls
             </button>
+            {onOpenSite && (
+              <button className="big-btn ghost small" onClick={onOpenSite}>
+                <Icon name="download" size={14} /> Website · Download APK
+              </button>
+            )}
           </div>
 
           <div className="menu-meta">

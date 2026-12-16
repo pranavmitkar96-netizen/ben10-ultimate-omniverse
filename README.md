@@ -6,9 +6,11 @@ A complete, playable 3D open-world Ben 10 action game. Built with **Three.js + R
 **Download the Android APK:** https://github.com/pranavmitkar96-netizen/ben10-ultimate-omniverse/releases/latest
 **Source:** https://github.com/pranavmitkar96-netizen/ben10-ultimate-omniverse
 
-> The APK is a debug-signed build produced by the included GitHub Actions workflow. It installs on any Android 7+ phone/tablet and updates over itself without losing saves.
+> The APK is a debug-signed build produced by the included GitHub Actions workflow. It installs on Android 5.1+ (API 22) and updates over itself without losing saves.
 
-Every push to `main` builds the web bundle, runs a headless Chromium smoke test (boot → new game → move → Omnitrix → transform → map → pause → save), deploys the exact same bundle to GitHub Pages and assembles the APK. Release `v1.0.0` is built from that pipeline.
+The website opens on a landing page with two primary actions — **Play Online** (boots the 3D game in the browser) and **Download APK** — plus a dedicated *Download for Android* section showing the latest version, APK size, minimum Android version, release date and installation steps. Version and size are read live from the GitHub Releases API, and every download button points at `https://github.com/pranavmitkar96-netizen/ben10-ultimate-omniverse/releases/latest/download/app-debug.apk`, so a newly published release is picked up automatically without redeploying the site.
+
+Every push to `main` builds the web bundle, runs a headless Chromium smoke test (landing → real APK download on desktop and a 390 px phone → Play Online → boot → new game → move → Omnitrix → transform → map → pause → save), deploys the exact same bundle to GitHub Pages and assembles the APK. Pushing a `v*` tag additionally publishes that APK as a GitHub Release. Release `v1.0.0` was built from this pipeline.
 
 ---
 
@@ -81,7 +83,7 @@ npx cap sync android
 cd android && ./gradlew assembleDebug
 # APK: android/app/build/outputs/apk/debug/app-debug.apk
 ```
-Requires JDK 17 and the Android SDK (compile SDK 34). GitHub Actions does this automatically on every push to `main` and uploads the APK artifact; tagged/manual runs can be published as a release.
+Requires JDK 17 and the Android SDK (compile SDK 34). GitHub Actions does this automatically on every push to `main` and uploads the APK artifact. Push a version tag (for example `git tag v1.1.0 && git push origin v1.1.0`) to build the APK and publish it as a GitHub Release automatically — the website's download buttons always follow the newest release.
 
 ## Deploy the web build
 

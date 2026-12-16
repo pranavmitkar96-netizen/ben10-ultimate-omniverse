@@ -7,12 +7,14 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const here = dirname(fileURLToPath(import.meta.url));
+const APK_URL =
+  'https://github.com/pranavmitkar96-netizen/ben10-ultimate-omniverse/releases/latest/download/app-debug.apk';
 const root = normalize(join(here, '..', 'dist'));
 const shots = join(here, '..', 'smoke-artifacts');
 if (!existsSync(root)) throw new Error('dist/ is missing — run `pnpm build` first');
@@ -74,9 +76,85 @@ try {
   });
 
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'load' });
-  await page.waitForSelector('.menu', { timeout: 180000 });
+  await page.waitForSelector('.landing', { timeout: 30000 });
   assert.equal(await page.locator('.error-screen').count(), 0, 'engine showed a WebGL error screen');
-  await page.screenshot({ path: join(shots, '01-menu.png') });
+  await page.screenshot({ path: join(shots, '01-landing.png') });
+
+  // The homepage must offer both choices immediately.
+  for (const id of ['play-online', 'download-apk', 'download-apk-section']) {
+    assert.ok(await page.locator(`[data-testid="${id}"]`).isVisible(), `${id} is not visible`);
+  }
+  for (const id of ['download-apk', 'download-apk-section']) {
+    assert.equal(
+      await page.locator(`[data-testid="${id}"]`).getAttribute('href'),
+      APK_URL,
+      `${id} does not point at the latest release alias`,
+    );
+  }
+  const landingText = await page.locator('.landing').innerText();
+  assert.match(landingText, /Ben 10 Ultimate Omniverse/);
+  assert.match(landingText, /v\d+\.\d+\.\d+/);
+  assert.match(landingText, /\d+(\.\d+)? MB/);
+  assert.match(landingText, /Android 5\.1\+ \(API 22\)/);
+  assert.match(landingText, /Release date/i);
+  assert.match(landingText, /Installation instructions/);
+  assert.match(landingText, /Play Online/);
+
+  // The advertised APK URL must really serve an Android package right now.
+  const apkHead = await fetch(APK_URL, { method: 'HEAD', redirect: 'follow' });
+  assert.equal(apkHead.status, 200, `APK HEAD returned ${apkHead.status}`);
+  const apkBytes = Number(apkHead.headers.get('content-length') ?? 0);
+  assert.ok(apkBytes > 1_000_000, `APK content-length is only ${apkBytes}`);
+  assert.match(apkHead.headers.get('content-type') ?? '', /android\.package-archive/, 'APK content-type is wrong');
+
+  // Clicking Download APK must trigger a real browser download of the real file.
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 180000 }),
+    page.locator('[data-testid="download-apk"]').click(),
+  ]);
+  await page.waitForSelector('[data-testid="dl-started"]', { timeout: 15000 });
+  assert.equal(await download.failure(), null, 'desktop APK download failed');
+  assert.match(download.suggestedFilename(), /\.apk$/i, `unexpected file name ${download.suggestedFilename()}`);
+  const apkPath = await download.path();
+  const apkSize = apkPath ? statSync(apkPath).size : 0;
+  assert.ok(apkSize > 1_000_000, `downloaded APK is only ${apkSize} bytes`);
+  await page.screenshot({ path: join(shots, '02-download-started.png') });
+
+  // Mobile-width landing page: the two primary buttons fit and the layout does not overflow.
+  const mobileContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
+  });
+  const mobile = await mobileContext.newPage();
+  await mobile.goto('http://127.0.0.1:4173/', { waitUntil: 'load' });
+  await mobile.waitForSelector('.landing', { timeout: 30000 });
+  const overflow = await mobile.evaluate(() => {
+    const l = document.querySelector('.landing');
+    return l ? l.scrollWidth - l.clientWidth : -1;
+  });
+  assert.ok(overflow >= 0 && overflow <= 1, `mobile landing overflows horizontally by ${overflow}px`);
+  for (const id of ['play-online', 'download-apk']) {
+    const box = await mobile.locator(`[data-testid="${id}"]`).boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= 391, `${id} is clipped on a 390px phone screen`);
+  }
+  await mobile.screenshot({ path: join(shots, '03-mobile-landing.png') });
+  const [mobileDownload] = await Promise.all([
+    mobile.waitForEvent('download', { timeout: 180000 }),
+    mobile.locator('[data-testid="download-apk"]').click(),
+  ]);
+  assert.equal(await mobileDownload.failure(), null, 'mobile APK download failed');
+  assert.match(mobileDownload.suggestedFilename(), /\.apk$/i);
+  await mobileContext.close();
+
+  // Play Online enters the real game.
+  await page.locator('[data-testid="play-online"]').click();
+  await page.waitForSelector('.landing', { state: 'detached', timeout: 10000 });
+  await page.waitForSelector('.menu', { timeout: 180000 });
+  await page.screenshot({ path: join(shots, '04-menu.png') });
 
   const canvas = await page.locator('#game-canvas').boundingBox();
   assert.ok(canvas && canvas.width > 300 && canvas.height > 200, 'game canvas has no size');
@@ -93,7 +171,7 @@ try {
   }
   await page.waitForSelector('.hud-tl', { timeout: 10000 });
   await page.waitForTimeout(800);
-  await page.screenshot({ path: join(shots, '02-gameplay.png') });
+  await page.screenshot({ path: join(shots, '05-gameplay.png') });
 
   const startAlien = (await page.locator('.hero-name').first().textContent())?.trim();
   assert.ok(startAlien, 'HUD does not show an alien name');
@@ -115,7 +193,7 @@ try {
   await page.waitForSelector('.wheel-wrap', { timeout: 10000 });
   const nodes = await page.locator('.wheel-node').count();
   assert.equal(nodes, 41, `Omnitrix wheel rendered ${nodes} aliens instead of 41`);
-  await page.screenshot({ path: join(shots, '03-omnitrix.png') });
+  await page.screenshot({ path: join(shots, '06-omnitrix.png') });
   await page.locator('.wheel-node[title="Four Arms"]').click({ force: true });
   const transformBtn = page.locator('.wheel-side .big-btn');
   await page.waitForFunction(
@@ -141,14 +219,14 @@ try {
   // World map opens and closes with the keyboard.
   await page.keyboard.press('m');
   await page.waitForSelector('.map-canvas-wrap', { timeout: 10000 });
-  await page.screenshot({ path: join(shots, '04-world-map.png') });
+  await page.screenshot({ path: join(shots, '07-world-map.png') });
   await page.keyboard.press('Escape');
   await page.waitForSelector('.map-canvas-wrap', { state: 'detached', timeout: 10000 });
 
   // Pause, save, resume.
   await page.keyboard.press('Escape');
   await page.waitForSelector('.pause-grid', { timeout: 10000 });
-  await page.screenshot({ path: join(shots, '05-pause.png') });
+  await page.screenshot({ path: join(shots, '08-pause.png') });
   await page.getByRole('button', { name: /save game/i }).click();
   const saved = await page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('save')));
   assert.ok(saved, 'manual save did not write to localStorage');
@@ -158,7 +236,7 @@ try {
 
   assert.deepEqual(errors, [], `runtime errors:\n${errors.join('\n')}`);
   console.log(
-    `SMOKE OK · ${startAlien} -> Four Arms · movement, Omnitrix, map, pause and save all working`,
+    `SMOKE OK · landing + real APK download on desktop and 390px mobile · ${startAlien} -> Four Arms · movement, Omnitrix, map, pause and save all working`,
   );
 } catch (err) {
   if (page) await page.screenshot({ path: join(shots, 'failure.png') }).catch(() => undefined);
