@@ -117,7 +117,16 @@ try {
   assert.equal(nodes, 41, `Omnitrix wheel rendered ${nodes} aliens instead of 41`);
   await page.screenshot({ path: join(shots, '03-omnitrix.png') });
   await page.locator('.wheel-node[title="Four Arms"]').click({ force: true });
-  await page.locator('.wheel-side .big-btn').click();
+  const transformBtn = page.locator('.wheel-side .big-btn');
+  await page.waitForFunction(
+    () => {
+      const b = document.querySelector('.wheel-side .big-btn') as HTMLButtonElement | null;
+      return !!b && !b.disabled;
+    },
+    undefined,
+    { timeout: 20000 },
+  );
+  await transformBtn.click();
   await page.waitForFunction(
     () => document.querySelector('.hero-name')?.textContent?.includes('Four Arms'),
     undefined,

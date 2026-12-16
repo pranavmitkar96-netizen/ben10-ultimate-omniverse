@@ -545,7 +545,24 @@ export class Game implements GameApi {
     });
     this.refreshAlienStore();
     if (fromSave) {
-      this.startMission(this.missionIndex, true);
+      // A save can be taken in the 2.4 s window after a mission is marked
+      // complete. Skip anything already in the log instead of replaying it.
+      const missions = ch.missions;
+      let idx = this.missionIndex;
+      while (idx < missions.length && this.completedMissions.has(missions[idx].id)) idx++;
+      if (idx < missions.length) {
+        this.startMission(idx, true);
+        return;
+      }
+      if (this.chapter < CHAPTERS.length) {
+        this.startChapter(this.chapter + 1, true);
+        return;
+      }
+      this.missionDef = null;
+      this.missionState = 'idle';
+      this.missionMarker.visible = false;
+      this.storyComplete = true;
+      useGameStore.setState({ storyComplete: true, overlay: 'ending' });
       return;
     }
     this.showDialogue(ch.intro, () => this.startMission(0));
@@ -1348,6 +1365,7 @@ export class Game implements GameApi {
         this.updateGameplay(dt);
       } else {
         this.updateWorld(dt, false);
+        this.updateOverlayTimers(dt);
         if (state.overlay === 'dialogue' && this.player) this.updateDialogueCamera(dt);
       }
     } else {
@@ -1366,10 +1384,20 @@ export class Game implements GameApi {
     this.input.endFrame();
   }
 
+  /** Keeps timers and the HUD alive when the game is paused behind a menu. */
+  private updateOverlayTimers(dt: number) {
+    if (!this.player) return;
+    this.player.tickCooldowns(dt);
+    this.hudTimer += dt;
+    if (this.hudTimer > 0.12) {
+      this.hudTimer = 0;
+      this.syncHud();
+    }
+  }
+
   private updateGameplay(dt: number) {
     if (!this.player) return;
     this.player.update(dt);
-
     for (const e of [...this.enemies]) e.update(dt, this.player.position);
     this.updateProjectiles(dt);
     this.updatePickups(dt);

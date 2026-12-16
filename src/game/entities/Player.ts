@@ -91,14 +91,26 @@ export class Player {
   }
 
   private buildRig() {
-    if (this.rig) this.group.remove(this.rig.group);
+    if (this.rig) {
+      this.group.remove(this.rig.group);
+      this.rig.group.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (mesh.geometry) mesh.geometry.dispose();
+      });
+      this.rig.eyeMat.dispose();
+    }
     this.rig = buildAlienRig(this.def);
     this.group.add(this.rig.group);
     this.radius = Math.max(0.42, this.rig.radius * 0.72);
-    if (this.glow) {
-      this.group.remove(this.glow);
-      this.glow = undefined;
-    }
+    this.disposeGlow();
+  }
+
+  private disposeGlow() {
+    if (!this.glow) return;
+    this.group.remove(this.glow);
+    this.glow.material.map?.dispose();
+    this.glow.material.dispose();
+    this.glow = undefined;
   }
 
   applyStats() {
@@ -146,7 +158,7 @@ export class Player {
     this.flightTimer = 0;
     this.game.onTransform(def);
     if (!instant) audio.play('transform');
-    if (this.glow) this.group.remove(this.glow);
+    this.disposeGlow();
     const sprite = makeGlowSprite(def.colors.accent, 4.2 * this.rig.scale);
     sprite.position.y = this.rig.height * 0.5;
     sprite.material.opacity = 0.0;
@@ -169,18 +181,26 @@ export class Player {
     this.flightTimer = 0;
   }
 
+  /**
+   * Cooldowns keep running while a menu is open, otherwise the Omnitrix can
+   * recharge forever behind the wheel overlay.
+   */
+  tickCooldowns(dt: number) {
+    this.transformCooldown = Math.max(0, this.transformCooldown - dt);
+    this.abilityCooldowns = this.abilityCooldowns.map((c) => Math.max(0, c - dt)) as [number, number];
+    this.iframes = Math.max(0, this.iframes - dt);
+  }
+
   update(dt: number) {
     this.time += dt;
-    this.transformCooldown = Math.max(0, this.transformCooldown - dt);
+    this.tickCooldowns(dt);
     this.attackCooldown = Math.max(0, this.attackCooldown - dt);
     this.dodgeCooldown = Math.max(0, this.dodgeCooldown - dt);
-    this.iframes = Math.max(0, this.iframes - dt);
     this.hurt = Math.max(0, this.hurt - dt * 3);
     this.comboTimer = Math.max(0, this.comboTimer - dt);
     this.transforming = Math.max(0, this.transforming - dt);
     this.buffTimer = Math.max(0, this.buffTimer - dt);
     this.phaseTimer = Math.max(0, this.phaseTimer - dt);
-    this.abilityCooldowns = this.abilityCooldowns.map((c) => Math.max(0, c - dt)) as [number, number];
     this.shakeAmount = Math.max(0, this.shakeAmount - dt * 4);
     if (this.buffTimer <= 0) {
       this.powerBuff = 1;
