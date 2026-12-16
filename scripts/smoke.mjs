@@ -107,10 +107,14 @@ try {
   assert.ok(apkBytes > 1_000_000, `APK content-length is only ${apkBytes}`);
   assert.match(apkHead.headers.get('content-type') ?? '', /android\.package-archive/, 'APK content-type is wrong');
 
+  await page.locator('#download').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(shots, '01b-download-section.png') });
+
   // Clicking Download APK must trigger a real browser download of the real file.
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 180000 }),
-    page.locator('[data-testid="download-apk"]').click(),
+    page.locator('[data-testid="download-apk-section"]').click(),
   ]);
   await page.waitForSelector('[data-testid="dl-started"]', { timeout: 15000 });
   assert.equal(await download.failure(), null, 'desktop APK download failed');
@@ -142,6 +146,14 @@ try {
     assert.ok(box && box.x >= 0 && box.x + box.width <= 391, `${id} is clipped on a 390px phone screen`);
   }
   await mobile.screenshot({ path: join(shots, '03-mobile-landing.png') });
+  await mobile.locator('#download').scrollIntoViewIfNeeded();
+  await mobile.waitForTimeout(300);
+  await mobile.screenshot({ path: join(shots, '03b-mobile-download.png') });
+  await mobile.evaluate(() => {
+    const l = document.querySelector('.landing');
+    if (l) l.scrollTop = 0;
+  });
+  await mobile.waitForTimeout(150);
   const [mobileDownload] = await Promise.all([
     mobile.waitForEvent('download', { timeout: 180000 }),
     mobile.locator('[data-testid="download-apk"]').click(),

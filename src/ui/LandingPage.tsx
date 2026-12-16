@@ -165,7 +165,7 @@ export function LandingPage({ onPlay }: { onPlay: () => void }) {
                 </span>
                 <span className="cta-text">
                   <b>Play Online</b>
-                  <small>No install · runs in your browser</small>
+                  <small>No install · runs in browser</small>
                 </span>
               </button>
               <a
@@ -181,7 +181,7 @@ export function LandingPage({ onPlay }: { onPlay: () => void }) {
                 <span className="cta-text">
                   <b>Download APK</b>
                   <small>
-                    v{release.version} · {size} · Android {ANDROID_MIN.split(' ')[0]}+
+                    v{release.version} · {size} · Android {ANDROID_MIN.split(' ')[0]}
                   </small>
                 </span>
               </a>

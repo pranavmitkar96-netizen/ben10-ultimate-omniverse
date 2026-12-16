@@ -2899,15 +2899,16 @@ select {
 }
 .hero-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 14px;
   margin-top: 28px;
 }
 .hero-cta {
-  flex: 1 1 250px;
-  max-width: 340px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
   min-height: 76px;
-  padding: 14px 22px 14px 16px;
+  padding: 14px 18px 14px 14px;
   justify-content: flex-start;
 }
 .hero-cta .cta-icon {
